@@ -14,16 +14,20 @@
       --gold-rgb: 226, 180, 77;
       --correct-rgb: 74, 222, 128;
       --wrong-rgb: 248, 113, 113;
+      --anemo-rgb: 116, 194, 168;
+      --pyro-rgb: 239, 121, 56;
+      --hydro-rgb: 76, 194, 241;
+      --electro-rgb: 176, 143, 194;
       --gold: rgb(var(--gold-rgb));
       --gold-light: #f5d88e;
       --gold-dark: #b8872e;
       --bg-deep: #0a0e1a;
       --bg-card: rgba(15, 22, 42, 0.85);
       --bg-card-hover: rgba(25, 35, 65, 0.9);
-      --accent-anemo: #74c2a8;
-      --accent-pyro: #ef7938;
-      --accent-hydro: #4cc2f1;
-      --accent-electro: #b08fc2;
+      --accent-anemo: rgb(var(--anemo-rgb));
+      --accent-pyro: rgb(var(--pyro-rgb));
+      --accent-hydro: rgb(var(--hydro-rgb));
+      --accent-electro: rgb(var(--electro-rgb));
       --text-primary: #eae4d9;
       --text-secondary: #9a9489;
       --correct: rgb(var(--correct-rgb));
@@ -45,8 +49,8 @@
       position: fixed;
       inset: 0;
       background:
-        radial-gradient(ellipse at 20% 50%, rgba(116, 194, 168, 0.08) 0%, transparent 50%),
-        radial-gradient(ellipse at 80% 20%, rgba(176, 143, 194, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 20% 50%, rgba(var(--anemo-rgb), 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(var(--electro-rgb), 0.08) 0%, transparent 50%),
         radial-gradient(ellipse at 50% 80%, rgba(var(--gold-rgb), 0.06) 0%, transparent 50%);
       z-index: 0;
       animation: bgShift 20s ease-in-out infinite;
@@ -73,21 +77,17 @@
     }
 
     /* ===== SCREEN FLASH OVERLAY ===== */
+    /* 正解・不正解のクラスは色だけを決め、.show の付け外しで出し入れする（消えるときも色を保ったまま薄れる） */
     .screen-flash {
       position: fixed; inset: 0;
       pointer-events: none; z-index: 99; opacity: 0;
       transition: opacity 0.15s ease-out;
+      box-shadow: inset 0 0 80px 20px rgba(var(--flash-rgb), 0.4);
+      border: 3px solid rgba(var(--flash-rgb), 0.6);
     }
-    .screen-flash.correct-flash {
-      box-shadow: inset 0 0 80px 20px rgba(var(--correct-rgb), 0.4);
-      border: 3px solid rgba(var(--correct-rgb), 0.6);
-      opacity: 1;
-    }
-    .screen-flash.wrong-flash {
-      box-shadow: inset 0 0 80px 20px rgba(var(--wrong-rgb), 0.4);
-      border: 3px solid rgba(var(--wrong-rgb), 0.6);
-      opacity: 1;
-    }
+    .screen-flash.correct-flash { --flash-rgb: var(--correct-rgb); }
+    .screen-flash.wrong-flash { --flash-rgb: var(--wrong-rgb); }
+    .screen-flash.show { opacity: 1; }
 
     /* ===== START SCREEN ===== */
     #start-screen { text-align: center; animation: fadeInUp 0.8s ease-out; width: 100%; }
@@ -124,7 +124,8 @@
       backdrop-filter: blur(10px);
     }
     .diff-btn:hover { background: var(--bg-card-hover); border-color: var(--gold); transform: translateY(-2px); box-shadow: 0 4px 20px rgba(var(--gold-rgb), 0.2); }
-    .diff-btn.active, .count-btn.active {
+    /* 金色の半透明の塗り（選択中の難易度・出題数、「次の問題」ボタン） */
+    .diff-btn.active, .count-btn.active, .next-btn {
       background: linear-gradient(135deg, rgba(var(--gold-rgb), 0.2), rgba(var(--gold-rgb), 0.1));
       border-color: var(--gold); color: var(--gold-light);
     }
@@ -155,7 +156,7 @@
     .count-btn {
       padding: 6px 18px; height: 34px; border: 1px solid rgba(255,255,255,0.08); background: var(--bg-card);
       color: var(--text-secondary); border-radius: 8px;
-      font-size: 13px; font-weight: 600; transition: all 0.3s ease;
+      font-size: 13px; font-weight: 700; transition: all 0.3s ease;
     }
     .count-btn:not(.active):hover { border-color: var(--gold); color: var(--text-primary); }
 
@@ -188,7 +189,7 @@
     .quiz-header-left { display: flex; align-items: center; gap: 12px; }
     .question-counter { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
     .question-counter span { color: var(--gold); font-weight: 700; font-size: 15px; }
-    .quiz-tally { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+    .quiz-tally { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
     .tally-correct { color: var(--correct); }
     .tally-wrong { color: var(--wrong); }
     .quit-btn {
@@ -215,11 +216,11 @@
     }
     .question-category, .question-difficulty-badge { font-size: 9px; letter-spacing: 1px; padding: 2px 7px; border-radius: 10px; }
     .question-category { color: var(--text-secondary); background: rgba(255,255,255,0.04); font-weight: 500; }
-    .question-difficulty-badge { font-weight: 600; }
-    .badge-easy { color: var(--accent-anemo); background: rgba(116, 194, 168, 0.1); }
-    .badge-normal { color: var(--accent-hydro); background: rgba(76, 194, 241, 0.1); }
-    .badge-hard { color: var(--accent-pyro); background: rgba(239, 121, 56, 0.1); }
-    .badge-extreme { color: var(--accent-electro); background: rgba(176, 143, 194, 0.12); }
+    .question-difficulty-badge { font-weight: 700; }
+    .badge-easy { color: var(--accent-anemo); background: rgba(var(--anemo-rgb), 0.1); }
+    .badge-normal { color: var(--accent-hydro); background: rgba(var(--hydro-rgb), 0.1); }
+    .badge-hard { color: var(--accent-pyro); background: rgba(var(--pyro-rgb), 0.1); }
+    .badge-extreme { color: var(--accent-electro); background: rgba(var(--electro-rgb), 0.12); }
 
     .question-text { font-size: 16px; font-weight: 700; line-height: 1.45; }
 
@@ -260,9 +261,8 @@
 
     .next-btn {
       display: none; margin: 8px auto 0; padding: 8px 36px;
-      background: linear-gradient(135deg, rgba(var(--gold-rgb), 0.2), rgba(var(--gold-rgb), 0.1));
-      border: 1px solid var(--gold); color: var(--gold-light); border-radius: 50px;
-      font-size: 13px; font-weight: 600;
+      border-width: 1px; border-style: solid; border-radius: 50px;
+      font-size: 13px; font-weight: 700;
       transition: all 0.3s ease; letter-spacing: 2px; animation: fadeInUp 0.4s ease-out;
     }
     .next-btn:hover { background: linear-gradient(135deg, rgba(var(--gold-rgb), 0.3), rgba(var(--gold-rgb), 0.15)); transform: translateY(-2px); box-shadow: 0 4px 20px rgba(var(--gold-rgb), 0.2); }
@@ -301,7 +301,7 @@
     /* 金色の枠線ボタン（スタート画面に戻る・閉じる） */
     .back-btn, .settings-close-btn {
       background: transparent; border: 1px solid var(--border-glow); color: var(--gold-light);
-      border-radius: 50px; font-weight: 600; letter-spacing: 2px;
+      border-radius: 50px; font-weight: 700; letter-spacing: 2px;
     }
     .back-btn:hover, .settings-close-btn:hover { background: rgba(var(--gold-rgb), 0.08); }
     .back-btn { padding: 16px 36px; font-size: 14px; transition: all 0.3s ease; }
@@ -342,7 +342,7 @@
       background: rgba(var(--gold-rgb), 0.12); padding: 1px 8px; border-radius: 8px; margin-right: 7px;
     }
     .review-item .rv-a { font-size: 12px; margin-bottom: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
-    .review-item .rv-correct { color: var(--correct); font-weight: 600; }
+    .review-item .rv-correct { color: var(--correct); font-weight: 700; }
     .review-item .rv-chosen { color: var(--wrong); }
     .review-item .rv-e { font-size: 11px; color: var(--text-secondary); line-height: 1.6; }
 
@@ -378,7 +378,7 @@
     /* ===== 注意書き（超上級・全難易度） ===== */
     .warning-box {
       max-width: 460px; margin: 0 auto; padding: 12px 18px;
-      border: 1px solid rgba(239, 121, 56, 0.45); background: rgba(239, 121, 56, 0.08);
+      border: 1px solid rgba(var(--pyro-rgb), 0.45); background: rgba(var(--pyro-rgb), 0.08);
       border-radius: 12px; font-size: 12.5px; line-height: 1.8;
       animation: fadeInUp 0.3s ease-out;
     }
@@ -470,7 +470,7 @@
       <div class="quiz-header">
         <div class="quiz-header-left">
           <div class="question-counter">Q.<span id="q-current"></span> / <span id="q-total"></span></div>
-          <div class="quiz-tally"><span class="tally-correct">○<span id="tally-correct"></span></span><span class="tally-wrong">×<span id="tally-wrong"></span></span></div>
+          <div class="quiz-tally"><span class="tally-correct">○<span id="tally-correct-num"></span></span><span class="tally-wrong">×<span id="tally-wrong-num"></span></span></div>
           <span class="combo-badge" id="combo-badge"></span>
         </div>
         <button class="quit-btn" id="quit-btn">中断</button>
@@ -818,7 +818,7 @@ const volumes = saveData.volumes;
 // ── 状態 ──
 let selectedDifficulty = 'easy';
 let selectedGenres = new Set(GENRE_KEYS);
-let questionCount = 10;
+let questionCount = COUNT_CHOICES[0].value;
 let preExtremeCount = null; // 超上級に切り替える前の出題数（他の難易度に戻したとき復元する）
 let questions = [];
 let currentQuestion = 0;
@@ -826,9 +826,11 @@ let score = 0;
 let combo = 0;
 let wrongAnswers = [];
 let answered = false;
+let currentScreen = 'title'; // 表示中の画面（SCREENS のキー）
+let settingsOpen = false;
 
 // ── DOM ──
-const $start = $('start-screen'), $quiz = $('quiz-screen'), $result = $('result-screen');
+const SCREENS = { title: $('start-screen'), quiz: $('quiz-screen'), result: $('result-screen') };
 const $startBtn = $('start-btn'), $nextBtn = $('next-btn');
 const $card = $('question-card'), $options = $('options-container'), $explanation = $('explanation');
 const $timerFill = $('timer-fill'), $progress = $('progress-fill'), $comboBadge = $('combo-badge');
@@ -860,15 +862,17 @@ function escapeHtml(s) {
 
 const rand = (min, max) => min + Math.random() * (max - min);
 
-function showScreen(screen) {
-  [$start, $quiz, $result].forEach(s => { s.style.display = s === screen ? 'block' : 'none'; });
+// 画面を切り替え、BGM もその画面の曲調にする
+function showScreen(name) {
+  currentScreen = name;
+  for (const [key, el] of Object.entries(SCREENS)) el.style.display = key === name ? 'block' : 'none';
+  bgmEngine.setScene(name);
 }
 
 // ── サウンド（Web Audio API） ──
-const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 function getAudioCtx() {
-  if (!audioCtx) audioCtx = new AudioCtx();
+  if (!audioCtx) audioCtx = new AudioContext();
   return audioCtx;
 }
 
@@ -911,7 +915,7 @@ const SE = {
 
 // ── BGM（Web Audioによる自動生成・原神風アンビエント） ──
 const bgmEngine = {
-  gainNode: null, intervalId: null, scene: 'title', step: 0, nextNoteTime: 0,
+  gainNode: null, intervalId: null, scene: currentScreen, step: 0, nextNoteTime: 0,
   // Dメジャーペンタトニック（穏やかなファンタジー調）
   SCALE: [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00],
   CHORDS: [
@@ -920,7 +924,7 @@ const bgmEngine = {
     [98.00, 146.83, 196.00, 246.94],   // G
     [110.00, 164.81, 220.00, 277.18],  // A
   ],
-  CFG: {
+  CFG: { // キーは SCREENS と同じ
     title:  { bpm: 62, density: 0.40, high: false },
     quiz:   { bpm: 84, density: 0.60, high: false },
     result: { bpm: 72, density: 0.65, high: true }, // high: メロディを高い音域に寄せる
@@ -956,7 +960,7 @@ const bgmEngine = {
   schedule() {
     const cfg = this.CFG[this.scene];
     const beat = 60 / cfg.bpm / 2; // 8分音符
-    // バックグラウンドでタイマーが間引かれた後は、過去分を演奏せず現在時刻まで進める
+    // 処理が詰まるなどして予定の時刻を過ぎたときは、過去分を演奏せず現在時刻まで進める
     if (this.nextNoteTime < audioCtx.currentTime - 0.05) this.nextNoteTime = audioCtx.currentTime + 0.05;
     while (this.nextNoteTime < audioCtx.currentTime + 0.35) {
       const bar = Math.floor(this.step / 8) % this.CHORDS.length;
@@ -983,12 +987,12 @@ let flashTimeout = null;
 function flashScreen(type) {
   const el = $('screen-flash');
   clearTimeout(flashTimeout);
-  el.className = 'screen-flash ' + type;
-  flashTimeout = setTimeout(() => { el.className = 'screen-flash'; }, 350);
+  el.className = 'screen-flash show ' + type;
+  flashTimeout = setTimeout(() => el.classList.remove('show'), 350);
 }
 
 // 紙吹雪。origin を渡すとその要素の位置から小さく散らし、省略時は画面上部から降らせる
-// size（px）と duration（秒）は [最小, 最大]
+// colors は CSS 変数名、size（px）と duration（秒）は [最小, 最大]
 function spawnConfetti({ count, colors, size, duration, life, origin }) {
   const c = document.createElement('div');
   c.className = 'confetti-container';
@@ -1006,7 +1010,7 @@ function spawnConfetti({ count, colors, size, duration, life, origin }) {
       p.style.animationDelay = Math.random() * 1.5 + 's';
       p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
     }
-    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.background = `var(${colors[Math.floor(Math.random() * colors.length)]})`;
     p.style.animationDuration = rand(...duration) + 's';
     const s = rand(...size) + 'px';
     p.style.width = s; p.style.height = s;
@@ -1016,11 +1020,11 @@ function spawnConfetti({ count, colors, size, duration, life, origin }) {
 }
 const confettiRain = () => spawnConfetti({
   count: 100, size: [4, 12], duration: [2, 5], life: 7000,
-  colors: ['--gold', '--gold-light', '--accent-anemo', '--accent-electro', '--accent-pyro', '--accent-hydro', '--wrong', '--correct'].map(v => `var(${v})`),
+  colors: ['--gold', '--gold-light', '--accent-anemo', '--accent-electro', '--accent-pyro', '--accent-hydro', '--wrong', '--correct'],
 });
 const confettiBurst = origin => spawnConfetti({
   count: 12, size: [3, 8], duration: [1, 2.5], life: 3000, origin,
-  colors: ['--correct', '--gold', '--gold-light'].map(v => `var(${v})`),
+  colors: ['--correct', '--gold', '--gold-light'],
 });
 
 function initParticles() {
@@ -1090,10 +1094,6 @@ function updateCountButtons() {
   });
 }
 
-function countQuestions(genre, diff) {
-  return (diff === 'all' ? DIFF_KEYS : [diff]).reduce((t, d) => t + (quizData[genre][d]?.length || 0), 0);
-}
-
 function toggleGenre(key) {
   if (key === 'all') {
     const selectAll = selectedGenres.size !== GENRE_KEYS.length;
@@ -1134,11 +1134,16 @@ function poolGenres() {
   return selectedDifficulty === 'extreme' ? GENRE_KEYS : [...selectedGenres];
 }
 
-function getPool() {
+// 出題対象の難易度。全難易度はすべての難易度から出題する
+function poolDiffs() {
+  return selectedDifficulty === 'all' ? DIFF_KEYS : [selectedDifficulty];
+}
+
+// 指定したジャンルの問題（出題対象の難易度の分）
+function getPool(genres) {
   const pool = [];
-  const diffs = selectedDifficulty === 'all' ? DIFF_KEYS : [selectedDifficulty];
-  for (const genre of poolGenres()) {
-    for (const d of diffs) {
+  for (const genre of genres) {
+    for (const d of poolDiffs()) {
       (quizData[genre][d] || []).forEach(q => pool.push({ ...q, category: GENRES[genre].label, difficulty: d }));
     }
   }
@@ -1146,11 +1151,11 @@ function getPool() {
 }
 
 function updatePoolCount() {
-  const total = poolGenres().reduce((t, g) => t + countQuestions(g, selectedDifficulty), 0);
+  const total = getPool(poolGenres()).length;
   $('pool-count').textContent = total;
   $startBtn.disabled = total === 0;
   for (const key of GENRE_KEYS) {
-    genreChips[key].querySelector('.chip-count').textContent = countQuestions(key, selectedDifficulty);
+    genreChips[key].querySelector('.chip-count').textContent = getPool([key]).length;
   }
 }
 
@@ -1212,7 +1217,7 @@ const timer = {
 // ── ゲーム進行 ──
 function startGame() {
   SE.click();
-  const pool = getPool();
+  const pool = getPool(poolGenres());
   const count = Math.min(questionCount, pool.length);
   if (count === 0) return;
 
@@ -1242,21 +1247,19 @@ function startGame() {
   $progress.style.width = '0%';
   $('q-total').textContent = questions.length;
 
-  showScreen($quiz);
-  bgmEngine.setScene('quiz');
+  showScreen('quiz');
   showQuestion();
 }
 
 function returnToTitle() {
   SE.click();
   timer.stop();
-  showScreen($start);
-  bgmEngine.setScene('title');
+  showScreen('title');
 }
 
 function renderTally() {
-  $('tally-correct').textContent = score;
-  $('tally-wrong').textContent = wrongAnswers.length;
+  $('tally-correct-num').textContent = score;
+  $('tally-wrong-num').textContent = wrongAnswers.length;
 }
 
 function showQuestion() {
@@ -1349,7 +1352,7 @@ function nextQuestion() {
 }
 
 function showResult() {
-  showScreen($result);
+  showScreen('result');
   const total = questions.length;
   const pct = score / total;
 
@@ -1373,7 +1376,6 @@ function showResult() {
   $('result-title').textContent = title;
   $('result-message').textContent = message;
   if (fanfare) { confettiRain(); SE.fanfare(); }
-  bgmEngine.setScene('result');
 
   // 戦績の更新（難易度別）
   const st = saveData.stats[selectedDifficulty] || { best: null, plays: 0, correct: 0, answered: 0 };
@@ -1432,10 +1434,12 @@ function openSettings() {
   timer.pause();
   $behindSettings.forEach(el => { el.inert = true; });
   $settingsOverlay.style.display = 'flex';
+  settingsOpen = true;
 }
 function closeSettings() {
   $behindSettings.forEach(el => { el.inert = false; });
   $settingsOverlay.style.display = 'none';
+  settingsOpen = false;
   timer.resume();
 }
 
@@ -1499,11 +1503,11 @@ window.addEventListener('storage', e => {
 
 // キーボード操作（1〜4で回答 / Enter・Spaceで次へ / Escで設定を閉じる）
 document.addEventListener('keydown', e => {
-  if ($settingsOverlay.style.display === 'flex') {
+  if (settingsOpen) {
     if (e.key === 'Escape') closeSettings();
     return;
   }
-  if ($quiz.style.display !== 'block' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (currentScreen !== 'quiz' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!answered && ['1', '2', '3', '4'].includes(e.key)) {
     const btn = $options.querySelectorAll('.option-btn')[Number(e.key) - 1];
     if (btn) btn.click();
@@ -1520,7 +1524,7 @@ document.addEventListener('keydown', e => {
 // resume() 後に running になったことを確認できるまでリスナーを解除しない
 const AUDIO_UNLOCK_EVENTS = ['pointerup', 'keydown', 'click'];
 function unlockAudio() {
-  if (!AudioCtx) return;
+  if (!window.AudioContext) return;
   const ctx = getAudioCtx();
   const finish = () => {
     if (ctx.state !== 'running') return;
