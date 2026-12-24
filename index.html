@@ -129,7 +129,7 @@
     }
     .logo-subtitle { font-size: 12px; color: var(--text-secondary); letter-spacing: 6px; text-transform: uppercase; }
 
-    .start-section { margin: 14px 0 6px; }
+    .start-section { margin-block: 14px 6px; }
     .section-label { font-size: 11px; color: var(--text-secondary); letter-spacing: 3px; margin-bottom: 8px; }
 
     /* 難易度 */
@@ -158,9 +158,9 @@
     .genre-chip .chip-count { font-size: 11px; background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 10px; margin-left: 2px; }
     .genre-chip.active .chip-count { background: rgba(var(--gold-rgb), 0.2); }
 
-    /* 注意書き（超上級・全難易度を選んだときに出す） */
+    /* 注意書き（超上級・全難易度を選んだときに出す）。.start-section と同じ要素に付ける */
     .warning-box {
-      max-width: 460px; margin: 0 auto; padding: 12px 18px;
+      max-width: 460px; margin-inline: auto; padding: 12px 18px;
       border: 1px solid rgba(var(--pyro-rgb), 0.45); background: rgba(var(--pyro-rgb), 0.08);
       border-radius: 12px; font-size: 12.5px; line-height: 1.8;
       animation: fadeInUp 0.3s ease-out;
@@ -383,9 +383,11 @@
   </style>
 </head>
 <body>
+  <!-- 演出の層（背景の粒・正誤フラッシュ） -->
   <div class="particles" id="particles"></div>
   <div class="screen-flash" id="screen-flash"></div>
 
+  <!-- 設定（右上のボタンと音量パネル） -->
   <button class="settings-btn" id="settings-btn" title="設定" aria-label="設定">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="3"/>
@@ -408,7 +410,7 @@
   </div>
 
   <div class="container">
-    <!-- START SCREEN -->
+    <!-- スタート画面 -->
     <div id="start-screen">
       <div class="logo-icon"></div>
       <h1 class="logo-title">原神クイズ</h1>
@@ -424,9 +426,7 @@
         <div class="genre-grid" id="genre-grid"></div>
       </div>
 
-      <div class="start-section" id="difficulty-warning">
-        <div class="warning-box" id="difficulty-warning-box"></div>
-      </div>
+      <div class="start-section warning-box" id="difficulty-warning"></div>
 
       <div class="start-section">
         <p class="section-label">出題数</p>
@@ -438,7 +438,7 @@
       <button class="start-btn" id="start-btn">スタート</button>
     </div>
 
-    <!-- QUIZ SCREEN -->
+    <!-- クイズ画面 -->
     <div id="quiz-screen">
       <div class="quiz-header">
         <div class="quiz-header-left">
@@ -466,15 +466,15 @@
       <button class="next-btn" id="next-btn"></button>
     </div>
 
-    <!-- RESULT SCREEN -->
+    <!-- 結果画面 -->
     <div id="result-screen">
       <div class="result-card">
         <p class="result-rank" id="result-rank"></p>
         <h2 class="result-title" id="result-title"></h2>
         <div class="result-score-circle">
           <svg viewBox="0 0 160 160">
-            <circle class="circle-bg" cx="80" cy="80" r="70"></circle>
-            <circle class="circle-fill" id="circle-fill" cx="80" cy="80" r="70"></circle>
+            <circle class="circle-bg" cx="80" cy="80" r="70"/>
+            <circle class="circle-fill" id="circle-fill" cx="80" cy="80" r="70"/>
           </svg>
           <div class="result-score-number">
             <span id="result-score"></span><small> / <span id="result-total"></span></small>
@@ -497,15 +497,15 @@
 
 <script>
 // =======================================================================
-//  QUIZ DATA – ジャンル × 難易度
+//  問題データ（ジャンル × 難易度）
 // =======================================================================
-const GENRES = {
-  character: { label: 'キャラクター' },
-  element:   { label: '元素・反応' },
-  story:     { label: 'ストーリー・世界観' },
-  region:    { label: '地域・探索' },
-  weapon:    { label: '武器・聖遺物' },
-  system:    { label: 'システム' },
+const GENRES = { // キー → 表示名
+  character: 'キャラクター',
+  element:   '元素・反応',
+  story:     'ストーリー・世界観',
+  region:    '地域・探索',
+  weapon:    '武器・聖遺物',
+  system:    'システム',
 };
 
 const quizData = {
@@ -725,7 +725,7 @@ const quizData = {
 };
 
 // =======================================================================
-//  GAME ENGINE
+//  ゲーム本体
 // =======================================================================
 const $ = id => document.getElementById(id);
 
@@ -738,7 +738,7 @@ const DIFFS = { // timeLimit: 1問の制限時間（秒）
 };
 const DIFF_KEYS = Object.keys(DIFFS);
 const GENRE_KEYS = Object.keys(GENRES);
-const COUNT_CHOICES = [{ label: '10', value: 10 }, { label: '20', value: 20 }, { label: '全問', value: Infinity }];
+const COUNT_CHOICES = [10, 20, Infinity]; // 出題数の選択肢（Infinity は「全問」）
 const EXTREME_COUNT = 10; // 超上級の出題数（固定）
 const HISTORY_LIMIT = 200; // 出題履歴に残す問題数（全問題数より多ければ、全問の「最後に出た順」が残る）
 const WIKI_BASE = 'https://wikiwiki.jp/genshinwiki/';
@@ -749,17 +749,19 @@ const RANKS = [ // min: 正答率の下限 / fanfare: 紙吹雪とファンフ�
   { min: 0.4, rank: 'B',   title: '成長中の冒険者', message: 'もう少し冒険を続ければ、もっと多くのことを知れるでしょう。' },
   { min: 0,   rank: 'C',   title: '駆け出しの旅人', message: 'まだ旅は始まったばかり。テイワットを探索してもう一度挑戦しましょう！' },
 ];
-// 難易度の下に出す注意書き（超上級・全難易度）
-const WARN_EXTREME =
-  '<span class="warn-title">挑戦前の注意</span>' +
-  '超上級は、テイワットの深層に触れた旅人のために用意された試練です。<br>' +
-  '本難易度には、最新バージョンを含むストーリーの<strong>ネタバレ</strong>が含まれます。<br>' +
-  'ジャンルの指定はなく、全ジャンルから' + EXTREME_COUNT + '問が出題されます。<br>' +
-  '以上をご了承の上、覚悟を決めた旅人のみ先へお進みください。';
-const WARN_ALL =
-  '<span class="warn-title">注意</span>' +
-  '全難易度には超上級の問題も含まれるため、最新バージョンを含むストーリーの<strong>ネタバレ</strong>が出題される場合があります。<br>' +
-  'ご了承の上、挑戦してください。';
+// 難易度の下に出す注意書き（キーは難易度。ここに無い難易度では出さない）
+const WARNINGS = {
+  extreme:
+    '<span class="warn-title">挑戦前の注意</span>' +
+    '超上級は、テイワットの深層に触れた旅人のために用意された試練です。<br>' +
+    '本難易度には、最新バージョンを含むストーリーの<strong>ネタバレ</strong>が含まれます。<br>' +
+    'ジャンルの指定はなく、全ジャンルから' + EXTREME_COUNT + '問が出題されます。<br>' +
+    '以上をご了承の上、覚悟を決めた旅人のみ先へお進みください。',
+  all:
+    '<span class="warn-title">注意</span>' +
+    '全難易度には超上級の問題も含まれるため、最新バージョンを含むストーリーの<strong>ネタバレ</strong>が出題される場合があります。<br>' +
+    'ご了承の上、挑戦してください。',
+};
 
 // ── 保存データ（戦績・音量・出題履歴） ──
 const STORAGE_KEY = 'genshin-quiz-save';
@@ -791,7 +793,7 @@ const volumes = saveData.volumes;
 // ── 状態 ──
 let selectedDifficulty = 'easy';
 let selectedGenres = new Set(GENRE_KEYS);
-let questionCount = COUNT_CHOICES[0].value;
+let questionCount = COUNT_CHOICES[0];
 let preExtremeCount = null; // 超上級に切り替える前の出題数（他の難易度に戻したとき復元する）
 let questions = [];
 let currentQuestion = 0;
@@ -807,11 +809,27 @@ const SCREENS = { title: $('start-screen'), quiz: $('quiz-screen'), result: $('r
 const $startBtn = $('start-btn'), $nextBtn = $('next-btn');
 const $card = $('question-card'), $options = $('options-container'), $explanation = $('explanation');
 const $timerFill = $('timer-fill'), $progress = $('progress-fill'), $comboBadge = $('combo-badge');
-const $settingsOverlay = $('settings-overlay'), $bgmVol = $('bgm-vol'), $seVol = $('se-vol');
+const $settingsOverlay = $('settings-overlay');
+const diffBtns = {};   // 難易度キー（'all' 含む）→ ボタン
 const genreChips = {}; // ジャンルキー（'all' 含む）→ チップ要素
 const countBtns = [];  // { btn, value }
 
 // ── 汎用 ──
+// 要素を作って parent の末尾に足す
+function addEl(parent, tag, className, text = '') {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  el.textContent = text;
+  parent.appendChild(el);
+  return el;
+}
+
+function addButton(parent, className, label, onClick) {
+  const btn = addEl(parent, 'button', className, label);
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -824,7 +842,7 @@ function shuffle(arr) {
 // 表示中の要素でCSSアニメーションを最初から再生し直す
 function replayAnimation(el, animation) {
   el.style.animation = 'none';
-  el.offsetHeight;
+  void el.offsetHeight; // 読むだけでレイアウトが計算され、いったん外したことがブラウザに伝わる
   el.style.animation = animation;
 }
 
@@ -877,13 +895,14 @@ function playSE(notes, spacing = 0) {
     notes.forEach((n, i) => playTone({ ...n, at: now + i * spacing, gain: n.gain * volumes.se }));
   } catch (e) {}
 }
+const DO_MI_SO = [523.25, 659.25, 783.99]; // C5・E5・G5
 const SE = {
   correct: combo => playSE(
-    [523.25, 659.25, 783.99].concat(combo >= 5 ? [1318.51] : []) // 5コンボ以上でキラッと一音追加
+    DO_MI_SO.concat(combo >= 5 ? [1318.51] : []) // 5コンボ以上でキラッと一音追加
       .map(freq => ({ freq, dur: 0.4, gain: 0.18 })), 0.1),
   wrong:   () => playSE([{ type: 'square', freq: 200, freqEnd: 120, dur: 0.4, gain: 0.15 }]),
   click:   () => playSE([{ freq: 880, dur: 0.08, gain: 0.08 }]),
-  fanfare: () => playSE([523.25, 659.25, 783.99, 1046.5].map(freq => ({ freq, dur: 0.6, gain: 0.15 })), 0.15),
+  fanfare: () => playSE(DO_MI_SO.concat(1046.5).map(freq => ({ freq, dur: 0.6, gain: 0.15 })), 0.15),
 };
 
 // ── BGM（Web Audioによる自動生成・原神風アンビエント） ──
@@ -955,7 +974,7 @@ const bgmEngine = {
   },
 };
 
-// ── 演出（画面フラッシュ・紙吹雪） ──
+// ── 演出（正誤フラッシュ・紙吹雪・背景の粒） ──
 let flashTimeout = null;
 function flashScreen(type) {
   const el = $('screen-flash');
@@ -967,13 +986,10 @@ function flashScreen(type) {
 // 紙吹雪。origin を渡すとその要素の位置から小さく散らし、省略時は画面上部から降らせる
 // colors は CSS 変数名、size（px）と duration（秒）は [最小, 最大]
 function spawnConfetti({ count, colors, size, duration, life, origin }) {
-  const c = document.createElement('div');
-  c.className = 'confetti-container';
-  document.body.appendChild(c);
+  const c = addEl(document.body, 'div', 'confetti-container');
   const rect = origin && origin.getBoundingClientRect();
   for (let i = 0; i < count; i++) {
-    const p = document.createElement('div');
-    p.className = 'confetti';
+    const p = addEl(c, 'div', 'confetti');
     if (rect) {
       p.style.left = (rect.left + rect.width / 2 + (Math.random() - 0.5) * 100) + 'px';
       p.style.top = rect.top + 'px';
@@ -987,7 +1003,6 @@ function spawnConfetti({ count, colors, size, duration, life, origin }) {
     p.style.animationDuration = rand(...duration) + 's';
     const s = rand(...size) + 'px';
     p.style.width = s; p.style.height = s;
-    c.appendChild(p);
   }
   setTimeout(() => c.remove(), life);
 }
@@ -1000,62 +1015,50 @@ const confettiBurst = origin => spawnConfetti({
   colors: ['--correct', '--gold', '--gold-light'],
 });
 
+// 背景をゆっくり昇る光の粒
 function initParticles() {
-  const c = $('particles');
+  const layer = $('particles');
   for (let i = 0; i < 20; i++) {
-    const p = document.createElement('div');
-    p.className = 'particle';
+    const p = addEl(layer, 'div', 'particle');
     p.style.left = Math.random() * 100 + '%';
     p.style.animationDuration = rand(6, 16) + 's';
     p.style.animationDelay = Math.random() * 10 + 's';
     const s = rand(2, 5) + 'px';
     p.style.width = s; p.style.height = s;
-    c.appendChild(p);
   }
 }
 
 // ── スタート画面（難易度・ジャンル・出題数） ──
+// 選択中の印（.active）は、難易度は updateDifficultyUI()、ジャンルは toggleGenre()、出題数は updateCountButtons() が付ける
 function buildDifficultyUI() {
   const container = $('difficulty-options');
   const entries = DIFF_KEYS.map(k => [k, DIFFS[k].label]).concat([['all', '全難易度']]);
-  entries.forEach(([key, label]) => {
-    const btn = document.createElement('button');
-    btn.className = 'diff-btn' + (key === selectedDifficulty ? ' active' : '');
-    btn.textContent = label;
-    btn.addEventListener('click', () => {
+  for (const [key, label] of entries) {
+    diffBtns[key] = addButton(container, 'diff-btn', label, () => {
       selectedDifficulty = key;
-      container.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b === btn));
       applyDifficulty();
     });
-    container.appendChild(btn);
-  });
+  }
 }
 
 function buildGenreUI() {
   const grid = $('genre-grid');
-  const makeChip = (key, label) => {
-    const chip = document.createElement('button');
-    chip.className = 'genre-chip active';
+  for (const [key, label] of [['all', 'すべて'], ...Object.entries(GENRES)]) {
+    genreChips[key] = addButton(grid, 'genre-chip active', label, () => toggleGenre(key));
     // 件数は updatePoolCount() が入れる（「すべて」には件数を出さない）
-    chip.innerHTML = label + (key === 'all' ? '' : '<span class="chip-count"></span>');
-    chip.addEventListener('click', () => toggleGenre(key));
-    genreChips[key] = chip;
-    grid.appendChild(chip);
-  };
-  makeChip('all', 'すべて');
-  for (const key of GENRE_KEYS) makeChip(key, GENRES[key].label);
+    if (key !== 'all') addEl(genreChips[key], 'span', 'chip-count');
+  }
 }
 
 function buildCountUI() {
   const container = $('count-options');
-  COUNT_CHOICES.forEach(({ label, value }) => {
-    const btn = document.createElement('button');
-    btn.className = 'count-btn';
-    btn.textContent = label;
-    btn.addEventListener('click', () => { questionCount = value; updateCountButtons(); });
+  for (const value of COUNT_CHOICES) {
+    const btn = addButton(container, 'count-btn', value === Infinity ? '全問' : value, () => {
+      questionCount = value;
+      updateCountButtons();
+    });
     countBtns.push({ btn, value });
-    container.appendChild(btn);
-  });
+  }
 }
 
 // 出題数ボタンの選択状態を反映（超上級では固定の出題数以外を隠す）
@@ -1087,10 +1090,12 @@ function toggleGenre(key) {
 // 全難易度は（超上級の問題が混ざるので）ネタバレ注意だけを出す
 function updateDifficultyUI() {
   const isExtreme = selectedDifficulty === 'extreme';
-  const isAll = selectedDifficulty === 'all';
+  for (const [key, btn] of Object.entries(diffBtns)) btn.classList.toggle('active', key === selectedDifficulty);
   $('genre-section').style.display = isExtreme ? 'none' : '';
-  $('difficulty-warning').style.display = isExtreme || isAll ? 'block' : 'none';
-  $('difficulty-warning-box').innerHTML = isExtreme ? WARN_EXTREME : WARN_ALL;
+  const warning = WARNINGS[selectedDifficulty] || '';
+  const box = $('difficulty-warning');
+  box.style.display = warning ? 'block' : 'none';
+  box.innerHTML = warning;
 
   if (isExtreme) {
     if (preExtremeCount === null) preExtremeCount = questionCount;
@@ -1117,7 +1122,7 @@ function getPool(genres) {
   const pool = [];
   for (const genre of genres) {
     for (const d of poolDiffs()) {
-      (quizData[genre][d] || []).forEach(q => pool.push({ ...q, category: GENRES[genre].label, difficulty: d }));
+      (quizData[genre][d] || []).forEach(q => pool.push({ ...q, category: GENRES[genre], difficulty: d }));
     }
   }
   return pool;
@@ -1137,7 +1142,7 @@ function renderStatsLine() {
   const st = saveData.stats[selectedDifficulty];
   if (!st || !st.plays) { el.textContent = ''; return; }
   const pct = Math.round(st.correct / st.answered * 100);
-  el.innerHTML = '自己ベスト <span>' + st.best.score + '/' + st.best.total + '</span> ｜ プレイ <span>' + st.plays + '</span>回 ｜ 累計正答率 <span>' + pct + '%</span>';
+  el.innerHTML = `自己ベスト <span>${st.best.score}/${st.best.total}</span> ｜ プレイ <span>${st.plays}</span>回 ｜ 累計正答率 <span>${pct}%</span>`;
 }
 
 // 選んだ難易度をスタート画面全体に反映する（起動時と、難易度を切り替えたとき）
@@ -1253,14 +1258,12 @@ function showQuestion() {
   $nextBtn.style.display = 'none';
   replayAnimation($card, 'fadeInUp 0.5s ease-out');
 
-  $options.innerHTML = '';
+  $options.replaceChildren();
   q.o.forEach((opt, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'option-btn';
-    btn.innerHTML = `<span class="option-label">${'ABCD'[i]}</span><span>${escapeHtml(opt)}</span>`;
+    const btn = addButton($options, 'option-btn', '', () => { if (!answered) revealAnswer(i); });
+    addEl(btn, 'span', 'option-label', 'ABCD'[i]);
+    addEl(btn, 'span', '', opt);
     btn.style.animation = `fadeInUp ${0.3 + i * 0.08}s ease-out`;
-    btn.addEventListener('click', () => { if (!answered) revealAnswer(i); });
-    $options.appendChild(btn);
   });
 
   timer.start(DIFFS[q.difficulty].timeLimit);
@@ -1370,10 +1373,10 @@ function showResult() {
   review.style.display = wrongAnswers.length ? 'block' : 'none';
   review.innerHTML = '<p class="review-title">間違えた問題をおさらい</p>' + wrongAnswers.map(w =>
     '<div class="review-item">' +
-      '<p class="rv-q"><span class="rv-num">Q.' + w.n + '</span>' + escapeHtml(w.q) + '</p>' +
-      '<p class="rv-a"><span class="rv-correct">正解: ' + escapeHtml(w.correct) + '</span><span class="rv-chosen">あなた: ' + escapeHtml(w.chosen) + '</span></p>' +
-      '<p class="rv-e">' + escapeHtml(w.e) + '</p>' +
-      '<p class="src-links">' + sourceLinks(w.s) + '</p>' +
+      `<p class="rv-q"><span class="rv-num">Q.${w.n}</span>${escapeHtml(w.q)}</p>` +
+      `<p class="rv-a"><span class="rv-correct">正解: ${escapeHtml(w.correct)}</span><span class="rv-chosen">あなた: ${escapeHtml(w.chosen)}</span></p>` +
+      `<p class="rv-e">${escapeHtml(w.e)}</p>` +
+      `<p class="src-links">${sourceLinks(w.s)}</p>` +
     '</div>').join('');
 }
 
@@ -1387,18 +1390,22 @@ function sourceLinks(sources) {
       try { label = new URL(s).hostname; } catch (e) {}
     } else {
       href = WIKI_BASE + encodeURIComponent(s).replace(/%2F/g, '/');
-      label = '原神Wiki「' + s + '」';
+      label = `原神Wiki「${s}」`;
     }
-    return '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener">' + escapeHtml(label) + '</a>';
+    return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
   }).join('、');
 }
 
 // ── 設定パネル（音量調整） ──
+const volumeUI = [ // 音量の種類（volumes のキー）ごとの、スライダーと数値の表示先
+  { key: 'bgm', slider: $('bgm-vol'), label: $('bgm-vol-label') },
+  { key: 'se',  slider: $('se-vol'),  label: $('se-vol-label') },
+];
 function renderVolumeUI() {
-  $bgmVol.value = Math.round(volumes.bgm * 100);
-  $seVol.value = Math.round(volumes.se * 100);
-  $('bgm-vol-label').textContent = $bgmVol.value + '%';
-  $('se-vol-label').textContent = $seVol.value + '%';
+  for (const { key, slider, label } of volumeUI) {
+    slider.value = Math.round(volumes[key] * 100);
+    label.textContent = slider.value + '%';
+  }
 }
 // 開いている間は背後の画面を inert にして、Tabキーでフォーカスが移らないようにする
 const $behindSettings = [document.querySelector('.container'), $('settings-btn')];
@@ -1433,18 +1440,16 @@ $('settings-close').addEventListener('click', () => { SE.click(); closeSettings(
 let pressedOnOverlay = false;
 $settingsOverlay.addEventListener('mousedown', e => { pressedOnOverlay = e.target === $settingsOverlay; });
 $settingsOverlay.addEventListener('click', e => { if (e.target === $settingsOverlay && pressedOnOverlay) closeSettings(); });
-$bgmVol.addEventListener('input', () => {
-  volumes.bgm = $bgmVol.value / 100;
-  renderVolumeUI();
-  bgmEngine.sync();
-  persistSave();
-});
-$seVol.addEventListener('input', () => {
-  volumes.se = $seVol.value / 100;
-  renderVolumeUI();
-  persistSave();
-});
-$seVol.addEventListener('change', SE.click);
+for (const { key, slider } of volumeUI) {
+  slider.addEventListener('input', () => {
+    volumes[key] = slider.value / 100;
+    renderVolumeUI();
+    bgmEngine.sync();
+    persistSave();
+  });
+}
+// 効果音は、音量を決めたとき（スライダーを離す・キーで動かす）に試しに1回鳴らす
+$('se-vol').addEventListener('change', SE.click);
 
 // ダブルクリックの2回目以降は、1回目と同じボタンに当たったときだけ通す
 // （1回目で表示が変わると、同じ位置に来た別のボタンを押してしまうため。
@@ -1482,8 +1487,7 @@ document.addEventListener('keydown', e => {
   }
   if (currentScreen !== 'quiz' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!answered && ['1', '2', '3', '4'].includes(e.key)) {
-    const btn = $options.querySelectorAll('.option-btn')[Number(e.key) - 1];
-    if (btn) btn.click();
+    $options.querySelectorAll('.option-btn')[Number(e.key) - 1]?.click();
   } else if (answered && (e.key === 'Enter' || e.key === ' ')) {
     // 中断・設定・出典リンクにフォーカスがあるときは、その要素本来の動作に任せる
     if (e.target.closest('a, #quit-btn, #settings-btn')) return;
