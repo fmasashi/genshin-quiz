@@ -72,8 +72,11 @@
     .question-card, .result-card { position: relative; overflow: hidden; }
     .question-card::before, .result-card::before { content: ''; position: absolute; inset: 0 0 auto; }
 
-    /* 金色のグラデーション文字（タイトル・結果画面の称号） */
-    .logo-title, .result-title { font-size: 32px; font-weight: 900; background-clip: text; -webkit-text-fill-color: transparent; }
+    /* 金色のグラデーション文字（タイトル・結果画面の称号）。-webkit- 付きは Chrome・Edge 119 以前に必要 */
+    .logo-title, .result-title {
+      font-size: 32px; font-weight: 900;
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
 
     /* 金色の塗りボタン（スタート・もう一度） */
     .start-btn, .retry-btn {
@@ -771,10 +774,10 @@ function loadSave() {
   try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) {}
   const vol = (v, def) => Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : def;
   const isCount = v => Number.isInteger(v) && v >= 0;
+  const isScore = (score, total) => isCount(score) && isCount(total) && total > 0 && score <= total; // total 問中 score 問正解
   const stats = {};
   for (const [diff, st] of Object.entries(data.stats || {})) {
-    if (st && isCount(st.plays) && isCount(st.correct) && isCount(st.answered) && st.answered > 0 &&
-        st.best && isCount(st.best.score) && isCount(st.best.total) && st.best.total > 0) {
+    if (st && isCount(st.plays) && isScore(st.correct, st.answered) && st.best && isScore(st.best.score, st.best.total)) {
       stats[diff] = { best: { score: st.best.score, total: st.best.total }, plays: st.plays, correct: st.correct, answered: st.answered };
     }
   }
@@ -1029,7 +1032,7 @@ function initParticles() {
 }
 
 // ── スタート画面（難易度・ジャンル・出題数） ──
-// 選択中の印（.active）は、難易度は updateDifficultyUI()、ジャンルは toggleGenre()、出題数は updateCountButtons() が付ける
+// 選択中の印（.active）を付け替えるのは、難易度は updateDifficultyUI()、ジャンルは toggleGenre()、出題数は updateCountButtons()
 function buildDifficultyUI() {
   const container = $('difficulty-options');
   const entries = DIFF_KEYS.map(k => [k, DIFFS[k].label]).concat([['all', '全難易度']]);
@@ -1044,6 +1047,7 @@ function buildDifficultyUI() {
 function buildGenreUI() {
   const grid = $('genre-grid');
   for (const [key, label] of [['all', 'すべて'], ...Object.entries(GENRES)]) {
+    // 最初は全ジャンルが選択中なので、.active を付けて作る
     genreChips[key] = addButton(grid, 'genre-chip active', label, () => toggleGenre(key));
     // 件数は updatePoolCount() が入れる（「すべて」には件数を出さない）
     if (key !== 'all') addEl(genreChips[key], 'span', 'chip-count');
@@ -1501,8 +1505,8 @@ document.addEventListener('keydown', e => {
 // resume() 後に running になったことを確認できるまでリスナーを解除しない
 const AUDIO_UNLOCK_EVENTS = ['pointerup', 'keydown', 'click'];
 function unlockAudio() {
-  if (!window.AudioContext) return;
-  const ctx = getAudioCtx();
+  let ctx;
+  try { ctx = getAudioCtx(); } catch (e) { return; } // 音を出せない環境でもゲームは止めない
   const finish = () => {
     if (ctx.state !== 'running') return;
     AUDIO_UNLOCK_EVENTS.forEach(ev => document.removeEventListener(ev, unlockAudio));
